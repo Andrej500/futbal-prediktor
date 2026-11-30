@@ -1,22 +1,5 @@
 [
   {
-    "zaciatok_sk": "2026-11-30 19:00",
-    "domaci": "NSH",
-    "hostia": "OTT",
-    "predikcia_1X2": {
-      "uroven_istoty": "NIZKA",
-      "vyhra_doma": 0.491,
-      "remiza": 0.168,
-      "vyhra_hosti": 0.342
-    },
-    "predikcia_over_under_5_5": {
-      "uroven_istoty": "STREDNA",
-      "tip": "OVER 5.5",
-      "sanca_under": 0.487,
-      "sanca_over": 0.513
-    }
-  },
-  {
     "zaciatok_sk": "2026-12-01 01:00",
     "domaci": "NYR",
     "hostia": "CAR",

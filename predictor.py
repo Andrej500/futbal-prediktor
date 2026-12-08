@@ -3,6 +3,7 @@ import requests
 import pandas as pd
 from datetime import datetime, timedelta, timezone
 from scipy.stats import poisson
+from collections import defaultdict
 
 # ---------------------------------------------------------------------------
 # Pomocné funkcie
@@ -50,8 +51,19 @@ def to_local(dt_utc):
     except Exception:
         return dt_utc + timedelta(hours=1)
 
+def get_weighted_avg(goals_list, decay=0.85):
+    """Vypočíta vážený priemer (posledné zápasy majú vyššiu váhu)."""
+    if not goals_list:
+        return None
+    # Zoberieme max posledných 15 zápasov
+    recent = goals_list[-15:]
+    n = len(recent)
+    # Váhy: posledný zápas má váhu 1.0, predposledný 0.85, atď.
+    weights = [decay ** i for i in range(n)][::-1]
+    return sum(g * w for g, w in zip(recent, weights)) / sum(weights)
+
 # ---------------------------------------------------------------------------
-# 1. Tréning: Stiahnutie histórie a výpočet Dixon-Coles parametrov
+# 1. Tréning: Stiahnutie histórie a výpočet parametrov
 # ---------------------------------------------------------------------------
 sezona = get_nhl_season()
 print(f"Sťahujem históriu NHL pre sezónu {sezona}...")
@@ -93,14 +105,41 @@ if df.empty:
     home_adv = 1.1
     attack_home, defense_home, attack_away, defense_away = {}, {}, {}, {}
 else:
-    # Dixon-Coles výpočty
+    # 1.1 Základné ligové parametre
     league_avg = (df['home_goals'].mean() + df['away_goals'].mean()) / 2
     home_adv = df['home_goals'].mean() / league_avg
 
-    attack_home = (df.groupby('home')['home_goals'].mean() / league_avg).to_dict()
-    defense_home = (df.groupby('home')['away_goals'].mean() / league_avg).to_dict()
-    attack_away = (df.groupby('away')['home_goals'].mean() / league_avg).to_dict() # Oprava: away utok je away_goals
-    defense_away = (df.groupby('away')['home_goals'].mean() / league_avg).to_dict()
+    # 1.2 KALIBRÁCIA OVER/UNDER
+    # Zistíme, aké percento historických zápasov skončilo ako Over 5.5
+    df['total_goals'] = df['home_goals'] + df['away_goals']
+    podiel_over = (df['total_goals'] > 5.5).mean()
+    print(f"Historický podiel Over 5.5: {podiel_over:.1%}")
+
+    # Ak je Over príliš nízky (napr. pod 45 %), znížime ligový priemer, aby model nepredpovedal samé Over
+    if podiel_over < 0.45:
+        faktor = 0.92  # Zníženie o 8 %
+        league_avg *= faktor
+        print(f"Kalibrácia: Ligový priemer znížený na {league_avg:.2f} (faktor {faktor})")
+
+    # 1.3 VÁŽENÉ PRIEMERY (FORMA)
+    print("Počítam formu z posledných 15 zápasov...")
+    home_goals_dict = defaultdict(list)
+    home_conceded_dict = defaultdict(list)
+    away_goals_dict = defaultdict(list)
+    away_conceded_dict = defaultdict(list)
+
+    # Predpokladáme, že df je zoradené chronologicky (ako sme ho sťahovali)
+    for _, row in df.iterrows():
+        home_goals_dict[row['home']].append(row['home_goals'])
+        home_conceded_dict[row['home']].append(row['away_goals'])
+        away_goals_dict[row['away']].append(row['away_goals'])
+        away_conceded_dict[row['away']].append(row['home_goals'])
+
+    # Výpočet Dixon-Coles parametrov s využitím formy
+    attack_home = {team: (get_weighted_avg(g) or league_avg) / league_avg for team, g in home_goals_dict.items()}
+    defense_home = {team: (get_weighted_avg(g) or league_avg) / league_avg for team, g in home_conceded_dict.items()}
+    attack_away = {team: (get_weighted_avg(g) or league_avg) / league_avg for team, g in away_goals_dict.items()}
+    defense_away = {team: (get_weighted_avg(g) or league_avg) / league_avg for team, g in away_conceded_dict.items()}
 
     print(f"Ligový priemer: {league_avg:.2f}, Výhoda domácich: {home_adv:.2f}")
 
@@ -170,18 +209,18 @@ for game in today_games:
     away_probs = poisson.pmf(range(max_goals + 1), away_xg)
 
     p_home, p_draw, p_away = 0.0, 0.0, 0.0
-    p_under_5_5 = 0.0  # Pravdepodobnosť, že padne 0-5 gólov
+    p_under_5_5 = 0.0
     
     for i in range(max_goals + 1):
         for j in range(max_goals + 1):
             prob = home_probs[i] * away_probs[j]
             
-            # Výpočet pre 1X2
+            # 1X2
             if i > j: p_home += prob
             elif i == j: p_draw += prob
             else: p_away += prob
             
-            # Výpočet pre Over/Under 5.5
+            # Over/Under 5.5
             if i + j < 5.5:
                 p_under_5_5 += prob
 
@@ -192,13 +231,13 @@ for game in today_games:
 
     p_over_5_5 = 1.0 - p_under_5_5
 
-    # --- ÚROVEŇ ISTOTY PRE 1X2 ---
+    # ÚROVEŇ ISTOTY PRE 1X2
     max_prob_1x2 = max(p_home, p_draw, p_away)
     if max_prob_1x2 >= 0.55: uroven_1x2 = "VYSOKA"
     elif max_prob_1x2 >= 0.50: uroven_1x2 = "STREDNA"
     else: uroven_1x2 = "NIZKA"
 
-    # --- ÚROVEŇ ISTOTY PRE OVER/UNDER ---
+    # ÚROVEŇ ISTOTY PRE OVER/UNDER
     max_prob_ou = max(p_under_5_5, p_over_5_5)
     tip_ou = "UNDER 5.5" if p_under_5_5 > p_over_5_5 else "OVER 5.5"
     

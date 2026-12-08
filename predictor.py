@@ -1,6 +1,7 @@
 import json
 import requests
 import pandas as pd
+import os
 from datetime import datetime, timedelta, timezone
 from scipy.stats import poisson
 from collections import defaultdict
@@ -55,10 +56,8 @@ def get_weighted_avg(goals_list, decay=0.85):
     """Vypočíta vážený priemer (posledné zápasy majú vyššiu váhu)."""
     if not goals_list:
         return None
-    # Zoberieme max posledných 15 zápasov
     recent = goals_list[-15:]
     n = len(recent)
-    # Váhy: posledný zápas má váhu 1.0, predposledný 0.85, atď.
     weights = [decay ** i for i in range(n)][::-1]
     return sum(g * w for g, w in zip(recent, weights)) / sum(weights)
 
@@ -110,14 +109,12 @@ else:
     home_adv = df['home_goals'].mean() / league_avg
 
     # 1.2 KALIBRÁCIA OVER/UNDER
-    # Zistíme, aké percento historických zápasov skončilo ako Over 5.5
     df['total_goals'] = df['home_goals'] + df['away_goals']
     podiel_over = (df['total_goals'] > 5.5).mean()
     print(f"Historický podiel Over 5.5: {podiel_over:.1%}")
 
-    # Ak je Over príliš nízky (napr. pod 45 %), znížime ligový priemer, aby model nepredpovedal samé Over
     if podiel_over < 0.45:
-        faktor = 0.92  # Zníženie o 8 %
+        faktor = 0.92
         league_avg *= faktor
         print(f"Kalibrácia: Ligový priemer znížený na {league_avg:.2f} (faktor {faktor})")
 
@@ -128,14 +125,12 @@ else:
     away_goals_dict = defaultdict(list)
     away_conceded_dict = defaultdict(list)
 
-    # Predpokladáme, že df je zoradené chronologicky (ako sme ho sťahovali)
     for _, row in df.iterrows():
         home_goals_dict[row['home']].append(row['home_goals'])
         home_conceded_dict[row['home']].append(row['away_goals'])
         away_goals_dict[row['away']].append(row['away_goals'])
         away_conceded_dict[row['away']].append(row['home_goals'])
 
-    # Výpočet Dixon-Coles parametrov s využitím formy
     attack_home = {team: (get_weighted_avg(g) or league_avg) / league_avg for team, g in home_goals_dict.items()}
     defense_home = {team: (get_weighted_avg(g) or league_avg) / league_avg for team, g in home_conceded_dict.items()}
     attack_away = {team: (get_weighted_avg(g) or league_avg) / league_avg for team, g in away_goals_dict.items()}
@@ -195,7 +190,6 @@ for game in today_games:
     home_team = game['homeTeam']['abbrev']
     away_team = game['awayTeam']['abbrev']
 
-    # Dixon-Coles očakávané góly (xG)
     a_h = attack_home.get(home_team, 1.0)
     d_h = defense_home.get(home_team, 1.0)
     a_a = attack_away.get(away_team, 1.0)
@@ -214,15 +208,10 @@ for game in today_games:
     for i in range(max_goals + 1):
         for j in range(max_goals + 1):
             prob = home_probs[i] * away_probs[j]
-            
-            # 1X2
             if i > j: p_home += prob
             elif i == j: p_draw += prob
             else: p_away += prob
-            
-            # Over/Under 5.5
-            if i + j < 5.5:
-                p_under_5_5 += prob
+            if i + j < 5.5: p_under_5_5 += prob
 
     total = p_home + p_draw + p_away
     if total > 0:
@@ -276,3 +265,51 @@ for p in predictions:
           f"{p['predikcia_1X2']['vyhra_doma']:.0%} / {p['predikcia_1X2']['remiza']:.0%} / {p['predikcia_1X2']['vyhra_hosti']:.0%}")
     print(f"    O/U: [{p['predikcia_over_under_5_5']['uroven_istoty']}] "
           f"{p['predikcia_over_under_5_5']['tip']} (Under: {p['predikcia_over_under_5_5']['sanca_under']:.0%}, Over: {p['predikcia_over_under_5_5']['sanca_over']:.0%})")
+
+# ---------------------------------------------------------------------------
+# 4. Odoslanie notifikácie na Telegram
+# ---------------------------------------------------------------------------
+def send_telegram_notification(predictions_list):
+    bot_token = os.environ.get("TELEGRAM_BOT_TOKEN")
+    chat_id = os.environ.get("TELEGRAM_CHAT_ID")
+
+    if not bot_token or not chat_id:
+        print("Telegram tokeny nie sú nastavené, preskakujem notifikáciu.")
+        return
+
+    sprava = "🏒 *Denné NHL predikcie* 🏒\n\n"
+    pocet_tipov = 0
+    
+    for p in predictions_list:
+        # Posielame len zápasy, kde je aspoň jedna istota VYSOKÁ alebo STREDNÁ
+        if p['predikcia_1X2']['uroven_istoty'] in ('VYSOKA', 'STREDNA') or \
+           p['predikcia_over_under_5_5']['uroven_istoty'] in ('VYSOKA', 'STREDNA'):
+            
+            sprava += f"*{p['domaci']} vs {p['hostia']}* ({p['zaciatok_sk']} SK)\n"
+            sprava += f"  1X2: [{p['predikcia_1X2']['uroven_istoty']}] " \
+                      f"{p['predikcia_1X2']['vyhra_doma']:.0%} / " \
+                      f"{p['predikcia_1X2']['remiza']:.0%} / " \
+                      f"{p['predikcia_1X2']['vyhra_hosti']:.0%}\n"
+            sprava += f"  O/U: [{p['predikcia_over_under_5_5']['uroven_istoty']}] " \
+                      f"{p['predikcia_over_under_5_5']['tip']}\n\n"
+            pocet_tipov += 1
+
+    if pocet_tipov == 0:
+        sprava += "Dnes nie sú žiadne tipy s vysokou alebo strednou istotou."
+
+    url = f"https://api.telegram.org/bot{bot_token}/sendMessage"
+    payload = {
+        "chat_id": chat_id,
+        "text": sprava,
+        "parse_mode": "Markdown"
+    }
+
+    try:
+        response = requests.post(url, json=payload)
+        response.raise_for_status()
+        print("Telegram notifikácia bola úspešne odoslaná.")
+    except Exception as e:
+        print(f"Chyba pri odosielaní Telegram notifikácie: {e}")
+
+# Spustenie odoslania správy
+send_telegram_notification(predictions)

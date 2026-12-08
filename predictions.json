@@ -168,5 +168,56 @@
       "sanca_under": 0.285,
       "sanca_over": 0.715
     }
+  },
+  {
+    "zaciatok_sk": "2026-12-10 01:00",
+    "domaci": "NJD",
+    "hostia": "DET",
+    "predikcia_1X2": {
+      "uroven_istoty": "VYSOKA",
+      "vyhra_doma": 0.727,
+      "remiza": 0.128,
+      "vyhra_hosti": 0.145
+    },
+    "predikcia_over_under_5_5": {
+      "uroven_istoty": "STREDNA",
+      "tip": "UNDER 5.5",
+      "sanca_under": 0.533,
+      "sanca_over": 0.467
+    }
+  },
+  {
+    "zaciatok_sk": "2026-12-10 01:30",
+    "domaci": "DAL",
+    "hostia": "TOR",
+    "predikcia_1X2": {
+      "uroven_istoty": "NIZKA",
+      "vyhra_doma": 0.448,
+      "remiza": 0.166,
+      "vyhra_hosti": 0.386
+    },
+    "predikcia_over_under_5_5": {
+      "uroven_istoty": "VYSOKA",
+      "tip": "OVER 5.5",
+      "sanca_under": 0.44,
+      "sanca_over": 0.56
+    }
+  },
+  {
+    "zaciatok_sk": "2026-12-10 03:30",
+    "domaci": "LAK",
+    "hostia": "SJS",
+    "predikcia_1X2": {
+      "uroven_istoty": "VYSOKA",
+      "vyhra_doma": 0.719,
+      "remiza": 0.111,
+      "vyhra_hosti": 0.17
+    },
+    "predikcia_over_under_5_5": {
+      "uroven_istoty": "VYSOKA",
+      "tip": "OVER 5.5",
+      "sanca_under": 0.212,
+      "sanca_over": 0.788
+    }
   }
 ]

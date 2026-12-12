@@ -1,73 +1,5 @@
 [
   {
-    "zaciatok_sk": "2026-12-12 19:00",
-    "domaci": "BOS",
-    "hostia": "NJD",
-    "predikcia_1X2": {
-      "uroven_istoty": "VYSOKA",
-      "vyhra_doma": 0.162,
-      "remiza": 0.095,
-      "vyhra_hosti": 0.743
-    },
-    "predikcia_over_under_5_5": {
-      "uroven_istoty": "VYSOKA",
-      "tip": "OVER 5.5",
-      "sanca_under": 0.066,
-      "sanca_over": 0.934
-    }
-  },
-  {
-    "zaciatok_sk": "2026-12-12 19:00",
-    "domaci": "CBJ",
-    "hostia": "MTL",
-    "predikcia_1X2": {
-      "uroven_istoty": "STREDNA",
-      "vyhra_doma": 0.521,
-      "remiza": 0.186,
-      "vyhra_hosti": 0.293
-    },
-    "predikcia_over_under_5_5": {
-      "uroven_istoty": "VYSOKA",
-      "tip": "UNDER 5.5",
-      "sanca_under": 0.698,
-      "sanca_over": 0.302
-    }
-  },
-  {
-    "zaciatok_sk": "2026-12-12 21:30",
-    "domaci": "TBL",
-    "hostia": "PIT",
-    "predikcia_1X2": {
-      "uroven_istoty": "STREDNA",
-      "vyhra_doma": 0.303,
-      "remiza": 0.175,
-      "vyhra_hosti": 0.521
-    },
-    "predikcia_over_under_5_5": {
-      "uroven_istoty": "VYSOKA",
-      "tip": "UNDER 5.5",
-      "sanca_under": 0.6,
-      "sanca_over": 0.4
-    }
-  },
-  {
-    "zaciatok_sk": "2026-12-12 21:30",
-    "domaci": "MIN",
-    "hostia": "WPG",
-    "predikcia_1X2": {
-      "uroven_istoty": "NIZKA",
-      "vyhra_doma": 0.459,
-      "remiza": 0.157,
-      "vyhra_hosti": 0.384
-    },
-    "predikcia_over_under_5_5": {
-      "uroven_istoty": "VYSOKA",
-      "tip": "OVER 5.5",
-      "sanca_under": 0.344,
-      "sanca_over": 0.656
-    }
-  },
-  {
     "zaciatok_sk": "2026-12-13 01:00",
     "domaci": "BUF",
     "hostia": "ANA",
@@ -75,7 +7,7 @@
       "uroven_istoty": "NIZKA",
       "vyhra_doma": 0.413,
       "remiza": 0.154,
-      "vyhra_hosti": 0.433
+      "vyhra_hosti": 0.432
     },
     "predikcia_over_under_5_5": {
       "uroven_istoty": "VYSOKA",
@@ -92,7 +24,7 @@
       "uroven_istoty": "VYSOKA",
       "vyhra_doma": 0.276,
       "remiza": 0.163,
-      "vyhra_hosti": 0.562
+      "vyhra_hosti": 0.561
     },
     "predikcia_over_under_5_5": {
       "uroven_istoty": "STREDNA",
@@ -109,13 +41,13 @@
       "uroven_istoty": "NIZKA",
       "vyhra_doma": 0.429,
       "remiza": 0.172,
-      "vyhra_hosti": 0.399
+      "vyhra_hosti": 0.398
     },
     "predikcia_over_under_5_5": {
       "uroven_istoty": "STREDNA",
       "tip": "UNDER 5.5",
-      "sanca_under": 0.506,
-      "sanca_over": 0.494
+      "sanca_under": 0.507,
+      "sanca_over": 0.493
     }
   },
   {
@@ -124,15 +56,15 @@
     "hostia": "FLA",
     "predikcia_1X2": {
       "uroven_istoty": "VYSOKA",
-      "vyhra_doma": 0.219,
-      "remiza": 0.172,
-      "vyhra_hosti": 0.609
+      "vyhra_doma": 0.227,
+      "remiza": 0.162,
+      "vyhra_hosti": 0.61
     },
     "predikcia_over_under_5_5": {
       "uroven_istoty": "VYSOKA",
       "tip": "UNDER 5.5",
-      "sanca_under": 0.701,
-      "sanca_over": 0.299
+      "sanca_under": 0.606,
+      "sanca_over": 0.394
     }
   },
   {
@@ -148,8 +80,8 @@
     "predikcia_over_under_5_5": {
       "uroven_istoty": "VYSOKA",
       "tip": "OVER 5.5",
-      "sanca_under": 0.326,
-      "sanca_over": 0.674
+      "sanca_under": 0.327,
+      "sanca_over": 0.673
     }
   },
   {
@@ -158,15 +90,15 @@
     "hostia": "STL",
     "predikcia_1X2": {
       "uroven_istoty": "VYSOKA",
-      "vyhra_doma": 0.591,
+      "vyhra_doma": 0.592,
       "remiza": 0.174,
       "vyhra_hosti": 0.235
     },
     "predikcia_over_under_5_5": {
       "uroven_istoty": "VYSOKA",
       "tip": "UNDER 5.5",
-      "sanca_under": 0.687,
-      "sanca_over": 0.313
+      "sanca_under": 0.688,
+      "sanca_over": 0.312
     }
   },
   {
@@ -216,8 +148,76 @@
     "predikcia_over_under_5_5": {
       "uroven_istoty": "VYSOKA",
       "tip": "OVER 5.5",
-      "sanca_under": 0.276,
-      "sanca_over": 0.724
+      "sanca_under": 0.277,
+      "sanca_over": 0.723
+    }
+  },
+  {
+    "zaciatok_sk": "2026-12-13 19:00",
+    "domaci": "CAR",
+    "hostia": "BOS",
+    "predikcia_1X2": {
+      "uroven_istoty": "VYSOKA",
+      "vyhra_doma": 0.656,
+      "remiza": 0.141,
+      "vyhra_hosti": 0.203
+    },
+    "predikcia_over_under_5_5": {
+      "uroven_istoty": "STREDNA",
+      "tip": "OVER 5.5",
+      "sanca_under": 0.457,
+      "sanca_over": 0.543
+    }
+  },
+  {
+    "zaciatok_sk": "2026-12-14 00:00",
+    "domaci": "NYR",
+    "hostia": "CBJ",
+    "predikcia_1X2": {
+      "uroven_istoty": "VYSOKA",
+      "vyhra_doma": 0.288,
+      "remiza": 0.155,
+      "vyhra_hosti": 0.557
+    },
+    "predikcia_over_under_5_5": {
+      "uroven_istoty": "VYSOKA",
+      "tip": "OVER 5.5",
+      "sanca_under": 0.418,
+      "sanca_over": 0.582
+    }
+  },
+  {
+    "zaciatok_sk": "2026-12-14 01:00",
+    "domaci": "TOR",
+    "hostia": "ANA",
+    "predikcia_1X2": {
+      "uroven_istoty": "NIZKA",
+      "vyhra_doma": 0.392,
+      "remiza": 0.167,
+      "vyhra_hosti": 0.442
+    },
+    "predikcia_over_under_5_5": {
+      "uroven_istoty": "VYSOKA",
+      "tip": "OVER 5.5",
+      "sanca_under": 0.447,
+      "sanca_over": 0.553
+    }
+  },
+  {
+    "zaciatok_sk": "2026-12-14 02:00",
+    "domaci": "STL",
+    "hostia": "TBL",
+    "predikcia_1X2": {
+      "uroven_istoty": "VYSOKA",
+      "vyhra_doma": 0.571,
+      "remiza": 0.151,
+      "vyhra_hosti": 0.278
+    },
+    "predikcia_over_under_5_5": {
+      "uroven_istoty": "VYSOKA",
+      "tip": "OVER 5.5",
+      "sanca_under": 0.388,
+      "sanca_over": 0.612
     }
   }
 ]

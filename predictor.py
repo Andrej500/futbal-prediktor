@@ -53,7 +53,6 @@ def to_local(dt_utc):
         return dt_utc + timedelta(hours=1)
 
 def get_weighted_avg(goals_list, decay=0.85):
-    """Vypočíta vážený priemer (posledné zápasy majú vyššiu váhu)."""
     if not goals_list:
         return None
     recent = goals_list[-15:]
@@ -101,7 +100,7 @@ print(f"Získaných {len(df)} odohratých zápasov.")
 if df.empty:
     print("Žiadne historické dáta – použijem ligové priemery.")
     league_avg = 3.0
-    home_adv = 1.1
+    home_adv = 1.08
     attack_home, defense_home, attack_away, defense_away = {}, {}, {}, {}
 else:
     # 1.1 Základné ligové parametre
@@ -131,10 +130,28 @@ else:
         away_goals_dict[row['away']].append(row['away_goals'])
         away_conceded_dict[row['away']].append(row['home_goals'])
 
-    attack_home = {team: (get_weighted_avg(g) or league_avg) / league_avg for team, g in home_goals_dict.items()}
-    defense_home = {team: (get_weighted_avg(g) or league_avg) / league_avg for team, g in home_conceded_dict.items()}
-    attack_away = {team: (get_weighted_avg(g) or league_avg) / league_avg for team, g in away_goals_dict.items()}
-    defense_away = {team: (get_weighted_avg(g) or league_avg) / league_avg for team, g in away_conceded_dict.items()}
+    # Surové pomery voči ligovému priemeru
+    raw_attack_home = {team: (get_weighted_avg(g) or league_avg) / league_avg for team, g in home_goals_dict.items()}
+    raw_defense_home = {team: (get_weighted_avg(g) or league_avg) / league_avg for team, g in home_conceded_dict.items()}
+    raw_attack_away = {team: (get_weighted_avg(g) or league_avg) / league_avg for team, g in away_goals_dict.items()}
+    raw_defense_away = {team: (get_weighted_avg(g) or league_avg) / league_avg for team, g in away_conceded_dict.items()}
+
+    # 1.4 REGULARIZÁCIA (SHRINKAGE) + CLAMP
+    # Stiahneme extrémy smerom k 1.0 a ohraničíme na 0.75 – 1.25
+    SHRINK = 0.45
+    MIN_RATIO, MAX_RATIO = 0.75, 1.25
+
+    def regularize(val):
+        v = 1.0 + (val - 1.0) * SHRINK
+        return max(MIN_RATIO, min(MAX_RATIO, v))
+
+    attack_home  = {t: regularize(v) for t, v in raw_attack_home.items()}
+    defense_home = {t: regularize(v) for t, v in raw_defense_home.items()}
+    attack_away  = {t: regularize(v) for t, v in raw_attack_away.items()}
+    defense_away = {t: regularize(v) for t, v in raw_defense_away.items()}
+
+    # Minimálna výhoda domácich (v NHL reálne ~1.06+)
+    home_adv = max(home_adv, 1.06)
 
     print(f"Ligový priemer: {league_avg:.2f}, Výhoda domácich: {home_adv:.2f}")
 
@@ -153,7 +170,7 @@ for d in (dnes_utc, zajtra_utc, pozajtra_utc):
     try:
         data = fetch_schedule(d)
         all_recent.extend(extract_games(data))
-    except Exception as e:
+    except Exception:
         pass
 
 seen_ids_today = set()
@@ -194,9 +211,13 @@ for game in today_games:
     d_h = defense_home.get(home_team, 1.0)
     a_a = attack_away.get(away_team, 1.0)
     d_a = defense_away.get(away_team, 1.0)
-    
+
+    # Výpočet xG + strop na rozumný interval (1.2 – 4.3 gólu)
     home_xg = a_h * d_a * home_adv * league_avg
     away_xg = a_a * d_h * league_avg
+
+    home_xg = max(1.20, min(4.30, home_xg))
+    away_xg = max(1.20, min(4.30, away_xg))
 
     max_goals = 10
     home_probs = poisson.pmf(range(max_goals + 1), home_xg)
@@ -204,7 +225,7 @@ for game in today_games:
 
     p_home, p_draw, p_away = 0.0, 0.0, 0.0
     p_under_5_5 = 0.0
-    
+
     for i in range(max_goals + 1):
         for j in range(max_goals + 1):
             prob = home_probs[i] * away_probs[j]
@@ -220,18 +241,18 @@ for game in today_games:
 
     p_over_5_5 = 1.0 - p_under_5_5
 
-    # ÚROVEŇ ISTOTY PRE 1X2
+    # ÚROVEŇ ISTOTY PRE 1X2 (upravené prahy – bez 80% extrémy)
     max_prob_1x2 = max(p_home, p_draw, p_away)
-    if max_prob_1x2 >= 0.55: uroven_1x2 = "VYSOKA"
-    elif max_prob_1x2 >= 0.50: uroven_1x2 = "STREDNA"
+    if max_prob_1x2 >= 0.52: uroven_1x2 = "VYSOKA"
+    elif max_prob_1x2 >= 0.45: uroven_1x2 = "STREDNA"
     else: uroven_1x2 = "NIZKA"
 
     # ÚROVEŇ ISTOTY PRE OVER/UNDER
     max_prob_ou = max(p_under_5_5, p_over_5_5)
     tip_ou = "UNDER 5.5" if p_under_5_5 > p_over_5_5 else "OVER 5.5"
-    
-    if max_prob_ou >= 0.55: uroven_ou = "VYSOKA"
-    elif max_prob_ou >= 0.50: uroven_ou = "STREDNA"
+
+    if max_prob_ou >= 0.56: uroven_ou = "VYSOKA"
+    elif max_prob_ou >= 0.51: uroven_ou = "STREDNA"
     else: uroven_ou = "NIZKA"
 
     start_utc = parse_start_time(game)
@@ -279,12 +300,11 @@ def send_telegram_notification(predictions_list):
 
     sprava = "🏒 *Denné NHL predikcie* 🏒\n\n"
     pocet_tipov = 0
-    
+
     for p in predictions_list:
-        # Posielame len zápasy, kde je aspoň jedna istota VYSOKÁ alebo STREDNÁ
         if p['predikcia_1X2']['uroven_istoty'] in ('VYSOKA', 'STREDNA') or \
            p['predikcia_over_under_5_5']['uroven_istoty'] in ('VYSOKA', 'STREDNA'):
-            
+
             sprava += f"*{p['domaci']} vs {p['hostia']}* ({p['zaciatok_sk']} SK)\n"
             sprava += f"  1X2: [{p['predikcia_1X2']['uroven_istoty']}] " \
                       f"{p['predikcia_1X2']['vyhra_doma']:.0%} / " \
@@ -311,5 +331,4 @@ def send_telegram_notification(predictions_list):
     except Exception as e:
         print(f"Chyba pri odosielaní Telegram notifikácie: {e}")
 
-# Spustenie odoslania správy
 send_telegram_notification(predictions)
